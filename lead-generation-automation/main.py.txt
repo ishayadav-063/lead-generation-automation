@@ -1,0 +1,50 @@
+import requests
+from bs4 import BeautifulSoup
+import pandas as pd
+
+# Function to generate email format
+def generate_email(name):
+    return name.lower().replace(" ", ".") + "@gmail.com"
+
+# Store all lead data
+data = []
+
+# Scrape multiple pages
+for i in range(1, 4):
+
+    url = f"https://quotes.toscrape.com/page/{i}/"
+
+    response = requests.get(url)
+
+    if response.status_code != 200:
+        print("Failed to fetch data")
+        continue
+
+    soup = BeautifulSoup(response.text, "html.parser")
+
+    quotes = soup.find_all("div", class_="quote")
+
+    for quote in quotes:
+
+        author = quote.find("small").text.strip()
+
+        data.append({
+            "Name": author,
+            "Email": generate_email(author),
+            "Website": "https://quotes.toscrape.com",
+            "Location": "Unknown"
+        })
+
+# Create DataFrame
+df = pd.DataFrame(data)
+
+# Remove duplicates
+df.drop_duplicates(inplace=True)
+
+# Handle missing values
+df.fillna("Not Available", inplace=True)
+
+# Save to Excel
+df.to_excel("leads.xlsx", index=False)
+
+print("Lead data saved successfully!")
